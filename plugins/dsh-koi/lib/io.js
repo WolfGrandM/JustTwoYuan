@@ -8,9 +8,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-/** 读 JSON；文件缺失/坏 JSON 一律返回 fallback（读取方自然容忍未知字段——JSON.parse 原样保留） */
+/** 读 JSON；文件缺失/坏 JSON 一律返回 fallback（读取方自然容忍未知字段——JSON.parse 原样保留）。
+ *  C4 收敛批（docs/34 P-5-1）：坏 JSON 不再无声——除 ENOENT（首跑常态）外补一行告警；
+ *  返回值口径逐位不变（损坏区分与 .corrupt 备份=裁决项 11-30），console 包装防御宿主无 console（index.js 同款）。 */
 export function readJson(p, fallback = null) {
-  try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return fallback }
+  try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch (e) {
+    if (e?.code !== 'ENOENT') { try { console.warn(`[koi] JSON 文件读取失败（按缺失降级，返回值口径不变——裁决项 11-30）：${p} · ${String(e?.message ?? e).slice(0, 120)}`) } catch {} }
+    return fallback
+  }
 }
 
 /**

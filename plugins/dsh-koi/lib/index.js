@@ -294,7 +294,8 @@ export default {
       const pf = sched.backfill.preflight(game ?? GAME_ORDER[0])
       if (!pf.ok) { json(res, pf.code ?? 409, { ok: false, error: pf.error }); return }
       // 异步开跑（每彩种分批/限速/错峰/断点由引擎负责）；进度经 GET /api/backbone 轮询，可随时 stop
-      sched.backfill.runAll({ games: game ? [game] : [...GAME_ORDER] }).catch(() => {})
+      // C4 收敛批（docs/34 P-5-2）：面板触发回拉的编排层异常不再零日志（backfill 内部有 log，此处兜编排层自身）
+      sched.backfill.runAll({ games: game ? [game] : [...GAME_ORDER] }).catch((e) => { try { console.warn('[koi] 面板触发全量回拉编排异常：' + String(e?.message ?? e).slice(0, 160)) } catch {} })
       json(res, 200, { ok: true, started: true, game: game ?? 'all' })
     })
 
@@ -377,14 +378,17 @@ export default {
       const limit = Math.min(Number(u.searchParams.get('limit') ?? 200) || 200, 500)
       const mind = sched.mind ?? null
       const store = sched.review?.store ?? null
+      // C4 收敛批（docs/34 P-5-3）：六连只读面读取失败不再伪装成「还没有记录」——空值降级语义保留（面板不崩），每段补一行日志如实区分；
+      // cordis 事故同型防线（失败态→合法空值时必须可观测）。console 包装防御宿主环境无 console（本文件既有惯例）。
+      const mindDegraded = (label, e) => { try { console.warn(`[koi] /api/mind ${label} 读取失败（按空值降级，语义不变）：` + String(e?.message ?? e).slice(0, 120)) } catch {} }
       json(res, 200, {
         ok: true,
-        metering: (() => { try { return mind?.meteringStatus?.() ?? null } catch { return null } })(),
-        weekByRole: (() => { try { return mind?.metering?.weekByRole?.() ?? null } catch { return null } })(),
-        orchestration: (() => { try { return store?.listOrchestration?.(archiveKey, limit) ?? [] } catch { return [] } })(),
-        agendaVersions: (() => { try { return store?.listAgendaVersions?.() ?? [] } catch { return [] } })(),
-        injection: (() => { try { return mind?.injector?.stats?.({}) ?? null } catch { return null } })(),
-        memoryGuard: (() => { try { return mind?.attachMemoryGuard?.() ?? null } catch { return null } })(),
+        metering: (() => { try { return mind?.meteringStatus?.() ?? null } catch (e) { mindDegraded('metering', e); return null } })(),
+        weekByRole: (() => { try { return mind?.metering?.weekByRole?.() ?? null } catch (e) { mindDegraded('weekByRole', e); return null } })(),
+        orchestration: (() => { try { return store?.listOrchestration?.(archiveKey, limit) ?? [] } catch (e) { mindDegraded('orchestration', e); return [] } })(),
+        agendaVersions: (() => { try { return store?.listAgendaVersions?.() ?? [] } catch (e) { mindDegraded('agendaVersions', e); return [] } })(),
+        injection: (() => { try { return mind?.injector?.stats?.({}) ?? null } catch (e) { mindDegraded('injection', e); return null } })(),
+        memoryGuard: (() => { try { return mind?.attachMemoryGuard?.() ?? null } catch (e) { mindDegraded('memoryGuard', e); return null } })(),
         note: '博弈编排只读面（M3-T5）。编排全记录 append-only（BC-002：只插不改）；角色分项计量含 est 占比诚实披露（FR-046/R8）；议程版本清单=月报混杂声明数据源（FR-021）；剥离监听器=条件实装件如实披露（docs/33 §2.2 裁决 c）。本路由零写路径。',
       })
     })

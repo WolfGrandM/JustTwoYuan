@@ -74,7 +74,10 @@ const CORNERS = ['br', 'bl', 'tr', 'tl']
  */
 export function readConfig(configPath, defaults = buildConfigDefaults()) {
   let user = {}
-  try { user = JSON.parse(fs.readFileSync(configPath, 'utf8')) } catch { /* 没配用默认 */ }
+  // C4 收敛批（docs/34 P-5-1）：坏配置不再无声——除 ENOENT（没配用默认）外补一行告警；降级口径逐位不变（裁决项 11-30）
+  try { user = JSON.parse(fs.readFileSync(configPath, 'utf8')) } catch (e) {
+    if (e?.code !== 'ENOENT') { try { console.warn(`[koi] 配置文件读取失败（按默认起，降级口径不变——裁决项 11-30）：${configPath} · ${String(e?.message ?? e).slice(0, 120)}`) } catch {} }
+  }
   if (user == null || typeof user !== 'object' || Array.isArray(user)) user = {}   // 坏配置兜底：null/数组/标量 → 用默认
   const cfg = { ...structuredClone(defaults), ...structuredClone(user) }
   if (!user.modes && user.games) {

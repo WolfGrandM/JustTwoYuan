@@ -152,7 +152,8 @@ export function startKoiScheduler(ctx, opts) {
     now: nowFn,
     log,
     onRepushDelivered: () => {   // 补发送达 → 清心跳红标（§2.2.1-6①）
-      try { if (state?.heartbeatRed) { state.heartbeatRed = false; saveState() } } catch {}
+      // C4 收敛批（docs/34 P-5-6）：红标清除写盘失败不再无声——下一轮补发会再触发，自愈面存在，降级语义不变
+      try { if (state?.heartbeatRed) { state.heartbeatRed = false; saveState() } } catch (e) { log('[koi] 补发送达回调异常（心跳红标清除失败，下一轮补发自愈）：' + String(e?.message ?? e).slice(0, 120)) }
     },
   })
   const usage = createUsageTracker({ dataDir, now: nowFn })
@@ -212,7 +213,10 @@ export function startKoiScheduler(ctx, opts) {
       for (const k of GAME_ORDER) if (String(state?.games?.[k]?.lastError ?? '').includes('[no-model]')) noModelGames += 1
       return { pendingLlm, noModelGames }
     },
-    usageWeeksOf: () => { try { return reviewWeekly.usageWeeks() } catch { return [] } },
+    usageWeeksOf: () => {
+      // C4 收敛批（docs/34 P-5-3）：读取失败不再伪装成「无用量归档」——保留空值降级语义（面板不因统计面异常崩），补一行日志如实区分
+      try { return reviewWeekly.usageWeeks() } catch (e) { log('[koi] 用量归档读取失败（健康节按无归档显示，降级语义不变）：' + String(e?.message ?? e).slice(0, 120)); return [] }
+    },
     stateFile: path.join(dataDir, 'review', 'health-state.json'),
   })
   // 环 A 探索性提案引擎（收尾批 T2，docs/32 §6.2③ LLM 面）：insight.aggregate 全量在库 → LLM 提案 K=3
@@ -795,7 +799,8 @@ export function startKoiScheduler(ctx, opts) {
               st.pushErr = ev && ev.status !== 'sent' ? (ev.lastErr ?? '送达中（事件层续试）') : null
               saveState()
               // advisory（auto 彩种出号完成后：预注册→生成→建议事件）
-              maybeAdvisory(gameKey, issue).catch(() => {})
+              // C4 收敛批（docs/34 P-5-2）：编排层异常不再零日志（maybeAdvisory 的 try 只包住 preregister 之后段，budgetState 前置抛错在此兜住；出号主路径不受影响）
+              maybeAdvisory(gameKey, issue).catch((e) => log(`[koi] advisory 编排异常 ${gameKey}@${issue}（出号主路径不受影响）：` + String(e?.message ?? e).slice(0, 120)))
             } catch (e) {
               const st = state.games[gameKey]
               st.attempts += 1
@@ -939,7 +944,8 @@ export function startKoiScheduler(ctx, opts) {
       } catch (e) { log('[koi] 学习半环 pump 异常：' + String(e?.message ?? e)) }
     } catch (e) {
       log('[koi] tick 异常：' + String(e?.message ?? e))
-      try { state.lastError = String(e?.message ?? e).slice(0, 200); saveState() } catch {}
+      // C4 收敛批（docs/34 P-5-6）：错误处理路径里的写盘再失败不再无声（lastError 已进内存，仅落盘失败）
+      try { state.lastError = String(e?.message ?? e).slice(0, 200); saveState() } catch (e2) { log('[koi] lastError 落盘再失败（错误处理路径，内存态已在）：' + String(e2?.message ?? e2).slice(0, 120)) }
     } finally {
       ticking = false
     }
@@ -993,7 +999,8 @@ export function startKoiScheduler(ctx, opts) {
   // ── 配置写路径（三入口共用：/api/mode、CLI mode、面板 config POST 都走这里）────────
   function writeConfigPatch(patch) {
     let raw = {}
-    try { raw = JSON.parse(fs.readFileSync(configPath, 'utf8')) } catch { /* 文件缺失从模板起 */ }
+    // C4 收敛批（docs/34 P-5-1）：坏配置按模板合并的口径不变（.corrupt 备份=裁决项 11-30），但读取异常不再无声（ENOENT=没配置为常态静默）
+    try { raw = JSON.parse(fs.readFileSync(configPath, 'utf8')) } catch (e) { if (e?.code !== 'ENOENT') log('[koi] 配置文件读取失败（按模板合并，口径不变——裁决项 11-30）：' + String(e?.message ?? e).slice(0, 120)) }
     const merged = { ...buildConfigDefaults(), ...raw, ...patch }
     const v = validateConfig(merged)
     if (!v.ok) return { ok: false, errors: v.errors }
@@ -1152,7 +1159,8 @@ export function startKoiScheduler(ctx, opts) {
       for (const k of GAME_ORDER) {
         const st = store.status(k)
         if (st.count >= 10) {
-          try { packChars[k] = dataPack(k, store.getRecent(k, lever.tail), { tailCount: lever.tail }).length } catch {}
+          // C4 收敛批（docs/34 P-5-6）：dataPack 异常 → 成本估算按空库估计退化，不再无声（status 载荷其余面不变）
+          try { packChars[k] = dataPack(k, store.getRecent(k, lever.tail), { tailCount: lever.tail }).length } catch (e) { log(`[koi] ${k} dataPack 实测失败（成本估算按空库估计退化）：` + String(e?.message ?? e).slice(0, 120)) }
         }
       }
       return statusPayload({ cfg, today, lever, out, enabledChannels, eventsCounts, packChars })
