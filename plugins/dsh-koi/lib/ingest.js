@@ -151,7 +151,7 @@ export function createIngest({
     for (const [i, c] of raw.cards.entries()) {
       if (!c || typeof c !== 'object' || typeof c.name !== 'string' || !c.name.trim()) return { ok: false, error: `cards[${i}].name 缺失` }
       if (typeof c.rule !== 'string' || !c.rule.trim()) return { ok: false, error: `cards[${i}].rule 缺失` }
-      const games = Array.isArray(c.games) ? c.games.filter((g) => ['ssq', 'dlt', 'p3'].includes(g)) : []
+      const games = Array.isArray(c.games) ? c.games.filter((g) => ['ssq', 'dlt', 'p3'].includes(g)) : []   // 3d 卡白名单豁免待裁决项③ 11-30（学习面拒收维持——登记不是解锁，docs/34 P-2-1）
       if (!games.length) return { ok: false, error: `cards[${i}].games 必须是 ssq/dlt/p3 的非空子集` }
       const refOf = (v) => (typeof v === 'string' && ids.has(v) ? v : null)   // 白名单外一律 null
       out.push({

@@ -92,7 +92,7 @@ export function createBacktest({
     if (typeof factor.predict !== 'function') {
       throw new Error(`因子 ${factor.id} 必须有 predict(historyAscending) → { claim, judge(next) } | null`)
     }
-    if (!['ssq', 'dlt', 'p3'].includes(factor.game)) throw new Error(`因子 ${factor.game} 非法`)
+    if (!['ssq', 'dlt', 'p3'].includes(factor.game)) throw new Error(`因子 ${factor.game} 非法`)   // 3d 白名单豁免待裁决项③ 11-30（学习面硬拒收维持——登记不是解锁，docs/34 P-2-1）
     registry.set(factor.id, factor)
     return factor
   }

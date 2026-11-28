@@ -98,7 +98,7 @@ export function validateFactorSpec(spec, { card } = {}) {
   const errors = []
   if (!spec || typeof spec !== 'object') return { ok: false, errors: ['spec 不是对象'] }
   const game = String(spec.game ?? card?.games?.[0] ?? '')
-  if (!['ssq', 'dlt', 'p3'].includes(game)) errors.push(`game 非法：${spec.game}`)
+  if (!['ssq', 'dlt', 'p3'].includes(game)) errors.push(`game 非法：${spec.game}`)   // 3d DSL 白名单豁免待裁决项③ 11-30（学习面拒收维持——登记不是解锁，docs/34 P-2-1）
   if (card && (card.games ?? []).length && !(card.games ?? []).includes(game)) {
     errors.push(`game（${game}）与卡片适用彩种（${(card.games ?? []).join('/')}）不一致`)
   }

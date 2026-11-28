@@ -19,6 +19,7 @@ import path from 'node:path'
 import { readJson, writeJsonAtomic } from '../io.js'
 import { isStaleDraw } from '../settle-core.js'
 import { EFFORT_ORDER } from '../usage.js'
+import { GAME_ORDER } from '../draws.js'   // 彩种循环单点引用注册表（收敛批 C2：3d 纳入健康面，docs/34 P-2-1）
 
 const STALE_DAYS = 7            // B-24：未结清报红线（given-up 且 >7 天）
 const FALLBACK_STREAK = 3       // 触发器②：连续 3 期兜底
@@ -87,7 +88,7 @@ export function scanHealth({ readPreds, readCfg = () => ({}), store = null, toda
   const fallbackAll = settled.filter((e) => e.via === 'fallback').length
   const rate = settled.length ? `${Math.round((fallbackAll / settled.length) * 100)}%（${fallbackAll}/${settled.length}）` : 'N/A（无结清条目）'
   items.push({ name: '兜底率', ok: true, detail: rate })
-  for (const game of ['ssq', 'dlt', 'p3']) {
+  for (const game of GAME_ORDER) {
     const last3 = settled.filter((e) => e.game === game).slice(-3)
     if (last3.length >= FALLBACK_STREAK && last3.every((e) => e.via === 'fallback')) {
       alerts.push({ type: 'fallback-streak', level: 'warn', game, detail: `${game} 连续 ${FALLBACK_STREAK} 期兜底（via=fallback，触发器②映射口径）` })
@@ -110,7 +111,7 @@ export function scanHealth({ readPreds, readCfg = () => ({}), store = null, toda
   // 均带 injectionNote（FR-031 档案标注 = 注入失败面）→ 连续 ≥2 期并入告警（阈值 FR-033 原文）。
   // 单期失败/失败后恢复 → 不告警（宁纵不误——注记可能来自裁剪标注等降级面，连续 2 期才达线）。
   const INJECTION_STREAK_MIN = 2
-  for (const game of ['ssq', 'dlt', 'p3']) {
+  for (const game of GAME_ORDER) {
     const last2 = entries.filter((e) => e.game === game).slice(-2)
     if (last2.length >= INJECTION_STREAK_MIN
       && last2.every((e) => typeof e.injectionNote === 'string' && e.injectionNote.trim())) {
@@ -145,7 +146,7 @@ export function scanHealth({ readPreds, readCfg = () => ({}), store = null, toda
   }
 
   // ⑦ 数据新鲜度：逐彩种最新结清条目日期 → isStaleDraw（7 天）；无结清历史 → 不出该项（不虚构）
-  for (const game of ['ssq', 'dlt', 'p3']) {
+  for (const game of GAME_ORDER) {
     const g = settled.filter((e) => e.game === game)
     if (!g.length) continue
     const latest = g.map((e) => String(e.date ?? '')).sort().slice(-1)[0]
@@ -174,7 +175,7 @@ export function scanHealth({ readPreds, readCfg = () => ({}), store = null, toda
   //    → 告警；设计内差值不告警（planTier 已是拉前判定后的计划档——§3.1 口径；effortTier 降档不算，
   //    判定基准=阵容维度 castTier vs planTier，R11 单点裁决）。
   const belowPlanGames = []
-  for (const game of ['ssq', 'dlt', 'p3']) {
+  for (const game of GAME_ORDER) {
     const last3 = entries.filter((e) => e.game === game && tierIdx(e.planTier) >= 0 && tierIdx(e.castTier) >= 0).slice(-3)
     if (last3.length >= TIER_BELOW_PLAN_STREAK
       && last3.every((e) => tierIdx(e.castTier) > tierIdx(e.planTier))) {
