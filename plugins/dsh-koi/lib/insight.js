@@ -31,8 +31,9 @@ export const DISCLAIMER = '探索性素材 · 无预测力声明（BC-001）：�
 
 // ── 彩种状态变量集适配（p3 按位 / ssq 红+蓝分区 / dlt 前+后区）────────────────────
 
-const ZONE_SIZE = { ssq: 6, dlt: 5, p3: 3, '3d': 3 }            // 主区号码个数（3d 与 p3 同构三位数字，docs/31 §5——收敛批 C2 补齐，docs/34 P-2-1）
-const SECOND_ZONE = { ssq: 'blue', dlt: 'back', p3: null, '3d': null }   // 第二区（ssq 蓝球单号 / dlt 后区两号 / p3、3d 无）
+// 五表导出供注册表单一源断言消费（收敛批 T2，docs/34 群 A：漏同步被 CI 逼供）
+export const ZONE_SIZE = { ssq: 6, dlt: 5, p3: 3, '3d': 3 }            // 主区号码个数（3d 与 p3 同构三位数字，docs/31 §5——收敛批 C2 补齐，docs/34 P-2-1）
+export const SECOND_ZONE = { ssq: 'blue', dlt: 'back', p3: null, '3d': null }   // 第二区（ssq 蓝球单号 / dlt 后区两号 / p3、3d 无）
 
 /** 主区号码序列（ssq 红 6 / dlt 前 5 / p3 三位数字）——与 lib/factors.js numsOf 同口径 */
 export function mainNums(game, e) {
@@ -183,9 +184,9 @@ export function fingerprintSeries(game, history) {
 // AC 上界 = C(n,2)−(n−1)：6 号 15−5=10 / 5 号 10−4=6 / 3 位值域 [−2,1] 极差 3；
 // 连号对数上限 n−1；蓝球最大 16；后区两球和最大 12+11=23。
 // 3d 与 p3 同构（三位 0–9 按位，docs/31 §5）→ 三标尺同款手算值（收敛批 C2 补齐，docs/34 P-2-1）。
-const SUM_SCALE = { ssq: 183, dlt: 165, p3: 27, '3d': 27 }
-const AC_SCALE = { ssq: 10, dlt: 6, p3: 3, '3d': 3 }
-const CONSEC_SCALE = { ssq: 5, dlt: 4, p3: 2, '3d': 2 }
+export const SUM_SCALE = { ssq: 183, dlt: 165, p3: 27, '3d': 27 }
+export const AC_SCALE = { ssq: 10, dlt: 6, p3: 3, '3d': 3 }
+export const CONSEC_SCALE = { ssq: 5, dlt: 4, p3: 2, '3d': 2 }
 const BLUE_SCALE = 16
 const BACKSUM_SCALE = 23
 const W_OMIT = 0.6   // 遗漏分布权重（长程状态）

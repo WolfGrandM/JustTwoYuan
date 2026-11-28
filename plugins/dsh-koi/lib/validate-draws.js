@@ -12,7 +12,7 @@
 import { GAMES } from './draws.js'
 import { todayStr } from './timeutil.js'   // T-07：时间工具单点（sv-SE 逐字保持）
 
-const ISSUE_RE = { ssq: /^\d{7}$/, dlt: /^\d{5}$/, p3: /^\d{5}$/, '3d': /^\d{7}$/ }   // 3d 福彩 4 位年+3 位期（与 ssq 同款 7 位，docs/31 §5）
+export const ISSUE_RE = { ssq: /^\d{7}$/, dlt: /^\d{5}$/, p3: /^\d{5}$/, '3d': /^\d{7}$/ }   // 3d 福彩 4 位年+3 位期（与 ssq 同款 7 位，docs/31 §5）；导出供注册表单一源断言消费（收敛批 T2）
 
 const yearOf = (issue) => {
   const s = String(issue)

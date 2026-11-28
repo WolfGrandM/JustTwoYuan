@@ -21,8 +21,8 @@
 export const CAST_TIERS = ['full', 'standard', 'lite', 'single']
 export const FALLBACK_TIER = 'fallback'   // 兜底档（随机号零 LLM——BC-005 照发+透明标注）
 
-/** 彩种默认档映射：ssq/dlt='standard'（IR 起步档）、p3/3d='lite'（Q6 混合档 + docs/31 拍板 #6 数字型轻量；P15 3d 对称）；cfg.cast.tiers 覆盖 */
-const DEFAULT_TIER_BY_GAME = { ssq: 'standard', dlt: 'standard', p3: 'lite', '3d': 'lite' }
+/** 彩种默认档映射：ssq/dlt='standard'（IR 起步档）、p3/3d='lite'（Q6 混合档 + docs/31 拍板 #6 数字型轻量；P15 3d 对称）；cfg.cast.tiers 覆盖。导出供注册表单一源断言消费（收敛批 T2） */
+export const DEFAULT_TIER_BY_GAME = { ssq: 'standard', dlt: 'standard', p3: 'lite', '3d': 'lite' }
 
 /**
  * 彩种编排档位（FR-023 双向闸落点：mind.enabled !== true → 强制 'single'——无注入无博弈，

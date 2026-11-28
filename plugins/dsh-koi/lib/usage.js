@@ -171,7 +171,8 @@ export function demotionFor({ used, cap, warn1 = 0.7, warn2 = 0.9, effortTier = 
 
 // ── 成本估算（BC-107/MB-22 双显示；O(1) 查表 + 字符计数，§7.2）──────────────────
 // 3d 与 p3 同构数字型（三位 0–9，docs/31 §5）→ 空库估计同款 800（WeldControl 收敛批 C2，docs/34 P-2-1）
-const EMPTY_PACK_CHARS = { ssq: 2200, dlt: 2600, p3: 800, '3d': 800 }   // 空库估计（MD-17；§4.2「30 期×平均行宽估」）
+// 导出供注册表单一源断言消费（收敛批 T2，docs/34 群 A：漏同步被 CI 逼供）
+export const EMPTY_PACK_CHARS = { ssq: 2200, dlt: 2600, p3: 800, '3d': 800 }   // 空库估计（MD-17；§4.2「30 期×平均行宽估」）
 const ADVISORY_IN_CHARS = 600   // 判据 JSON + 档表 + 预算余量的提示词规模估计
 const ADVISORY_OUT_CHARS = 200
 const M3_MULTIPLIER_BASE = 3    // （M3-T4 前口径）数据官/质询者/主持人各 1 次基线调用（MD-16）
