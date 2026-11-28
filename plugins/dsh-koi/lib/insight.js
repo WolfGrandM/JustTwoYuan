@@ -262,6 +262,8 @@ export function similar(game, history, issue, k = 12) {
 /**
  * 线性插值分位数（p ∈ [0,100]，与 numpy 默认 linear 法同型）。
  * values 空数组 → null（调用方决定如何呈现）；p 越界/非有限数 → 显式报错（边界不静默）。
+ * 输出舍入到 1 位小数（单点，全部消费面自动受益）——输入为整数域（遗漏/和值/跨度等），
+ * linear 插值本只应产生 x.5 类半整数，浮点伪影（如 15.5499…）属运算噪声非信息（主人 2026-11-28 反馈，直修轨 P2）。
  */
 export function percentile(values, p) {
   if (!Number.isFinite(p) || p < 0 || p > 100) throw new Error(`p 要是 [0,100] 内的有限数：${p}`)
@@ -271,7 +273,7 @@ export function percentile(values, p) {
   const lo = Math.floor(rank)
   const frac = rank - lo
   const hi = Math.min(lo + 1, s.length - 1)
-  return s[lo] + (s[hi] - s[lo]) * frac
+  return Math.round((s[lo] + (s[hi] - s[lo]) * frac) * 10) / 10
 }
 
 /** 历史分位：v 在 values 中的「≤ v 占比」（0–100）——「当前蓝球遗漏 12 期 = 历史 89 分位」的查询面。空数组 → null。 */

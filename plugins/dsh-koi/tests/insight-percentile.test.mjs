@@ -43,6 +43,20 @@ test('percentile：线性插值数值（[1..100] p50=50.5）；单调性（p 增
   }
 })
 
+test('percentile 输出精度：整数域输入插值 ≤1 位小数（单点舍入消浮点伪影——主人 2026-11-28 反馈 p95=15.5499…类）', () => {
+  // 整数域序列（遗漏/和值/跨度的真实形态）：任何 p 的输出 ×10 必为整数（≤1 位小数）
+  const draws = Array.from({ length: 7000 }, (_, i) => (i * 7 + 3) % 28)   // 大 N 整数域，插值必产小数
+  for (const p of [10, 25, 50, 75, 90, 95, 99, 33.3, 77.7]) {
+    const v = percentile(draws, p)
+    assert.ok(Number.isInteger(Math.round(v * 10)), `p=${p} 输出 ${v} ≤1 位小数（×10=${Math.round(v * 10)} 为整数）`)
+    assert.equal(v, Math.round(v * 10) / 10, `p=${p} 无浮点伪影（${v} === 自身舍入值）`)
+  }
+  // 已知点手算：[10,20,30] p=25 → 15（半整数保留）；p=12.5 → 10+0.25×10=12.5（1 位小数保留）
+  const tri = [10, 20, 30]
+  assert.equal(percentile(tri, 25), 15)
+  assert.equal(percentile(tri, 12.5), 12.5)
+})
+
 test('percentile 边界：空数组 → null；单元素恒自身；p=0/100=极值；p 越界/非有限抛错；percentileRank ≤ 口径手算', () => {
   assert.equal(percentile([], 50), null)
   assert.equal(percentile([7], 37), 7)
