@@ -1,9 +1,9 @@
 ---
 name: 34 · WeldControl 约定审查与收敛清单（只读审计产出）
 type: audit
-description: 按《WeldControl 开发约定》（Cshrap-zode-shoushu.md）六条对 plugins/dsh-koi 全量 52 文件（lib 49 + tools 3，12,996 行）逐文件实读审计：问题清单（WeldControl-条款号 P 编号）、五工作流批次重复模式群、空 catch 全量归属盘点、长函数清单、假绿排查（cordis 事故同类）与分批收敛建议。纯只读：零代码/测试/其他文档改动，零 git 提交，零写盘命令（除本文件）。
-version: v1.0.0
-update_time: 2026-11-28 (UTC+8)
+description: 按《WeldControl 开发约定》（Cshrap-zode-shoushu.md）六条对 plugins/dsh-koi 全量 52 文件（lib 49 + tools 3，12,996 行）逐文件实读审计：问题清单（WeldControl-条款号 P 编号）、五工作流批次重复模式群、空 catch 全量归属盘点、长函数清单、假绿排查（cordis 事故同类）与分批收敛建议。纯只读：零代码/测试/其他文档改动，零 git 提交，零写盘命令（除本文件）。v1.1.0：§7.1 增补收敛批实施状态回填块（部署会话产出，审计正文逐字不动）。
+version: v1.1.0
+update_time: 2026-11-29 (UTC+8)
 ---
 
 # 34 · WeldControl 约定审查与收敛清单
@@ -275,6 +275,21 @@ scheduler.settleOne（4f094c1 批次内继续演进：+near-miss、+TF-17 body�
 - FZ-1/FZ-2/FZ-5 冻结面内一律不提案（draws.js judge 族、settle-core 本体、settleOne/tick 相位段——本清单对它们只有记录）；
 - draws/tiers uniqInts 去重、config/agenda fnv1a 去重、CAST_TIERS 三处同域常量合并——维持 docs/22 §6 vpe point2 裁决与层级约束（同文性由既有断言守）；
 - 全量注释编号清洗——裁决-1 推荐「保留锦鲤惯例」，即便改口径也只对新增代码生效。
+
+### 7.1 收敛批实施状态回填（2026-11-29 凌晨部署验收，部署会话实跑回填；本块非审计批产物）
+
+| 批次 | 状态 | commit | 内容与测试增量 |
+| --- | --- | --- | --- |
+| C1 测试防线 | ✅ 已实施 | 4618c72（T2 携带） | 全彩种 × 全清单行为面 5 例负断言（usage 有限/insight 零 NaN/dataPack 降级/health 可达/豁免不外溢）；含于 T2 的 +9 内 |
+| C2 3D 收敛缺口（缺陷面） | ✅ 已实施 | 34a1984（T1） | EMPTY_PACK_CHARS 补 '3d':800、insight 五表补 3d（ZONE_SIZE=3/SECOND_ZONE=null/SUM_SCALE=27/AC_SCALE=3/CONSEC_SCALE=2）、health 四循环改 GAME_ORDER 单点；**学习面零解锁**（backtest/factorize/ingest 三白名单只加豁免注释）。测试 +7（464→471） |
+| C4 静默防线 | ✅ 已实施 | 13ff18a（T3） | §4.2 九处违规空 catch 补 [koi] 日志（P-5-1/2/3/6），降级与返回值口径逐位不变；readJson 损坏区分+.corrupt 备份仍留裁决项。测试 +4（480→484） |
+| C3 CLI settle 对齐 | ⬜ 未实施 | — | 裁决-2 拍板后执行（**留 11-30**）；CLI 面产物会变（放弃条目/事件正文） |
+| C5 纯重构清扫 | ⬜ 未实施 | — | P-2-3/4/6/7/8/11/12/14、P-3-1/2/3、P-2-13 单点搬迁批，待裁决批后按余量排 |
+
+- **测试计数**：464（审计基线）→ 471（T1 +7）→ 480（T2 +9：注册表单一源断言 + C1 五例负断言）→ **484（当前）**。部署会话部署前全量实跑复验：`node --test "tests/*.test.mjs"`（Electron runtime v24.21.0 全路径，plugins/dsh-koi 目录）= **484 pass / 0 fail**（27.3s），只增不减。新增测试文件三：wc-c2-games-3d / wc-registry-single-source（注册表键集断言 + 豁免清单双向逼供：新枚举点无豁免登记即红、豁免悬空即红）/ wc-c4-silent-logs。
+- **部署时刻**：2026-11-29 00:35:55 CST `systemctl restart dsh`（服务 ExecMainStartTimestamp 实读）。部署形态=**全量非增量**：先备份现役 `/opt/dsh-plugins/_backup/dsh-koi-{lib,tools}-20261129-0034`（lib 49 + tools 3 文件），再整目录 scp 52 文件覆盖；`sed -i 's/\r$//'` 全部 .js/.mjs（CR 残留 grep = 0）；抽五文件（index/scheduler/config/usage/koi.mjs）node --check 全过。
+- **验收结论（真宿主实跑，非引用）**：① is-active=active，journal 双挂载两行在位：「锦鲤生物钟已启动（每 30s tick · 会话 koi-lottery · 出号 per-game predictAt · 对账 22:00 起 · 心跳 22:30）」+「锦鲤已挂载：设置 → 彩票 · 配置 /home/dsh/.dsh/koi.config.json…」（00:36:16，距 Started 21s 预挂载期，与 11-21 部署同型）；零启动失败。② web token 回读一致，经会话换取后 API 200。③ **T1 生效信号 = GET /dsh-koi/api/status 的 `costEstimate.weekly.predict = 6144`（typeof number、Number.isFinite=true，非 null 非 NaN）**，且 `perCall['3d'] = {input:90, output:150, total:240}` 全有限——§0.2 复现的 `costEstimate(3d auto) weekly.predict=NaN`（JSON null）在真宿主已消除，C1 负断言与 §6-c 实例 2 的值域损坏闭线。④ 启动后 40 分钟窗无出号/对账/倒计时作业（部署落在空窗，避开 17:00–22:30 敏感窗）。
+- **裁决项留 11-30 标注**：裁决-1（注释编号口径，AI 推荐保留锦鲤惯例）/裁决-2（C3 收敛方向）/裁决-3（3D 学习面解锁边界——T1/T2 只登记豁免未解锁）/裁决-4（readJson 损坏区分，T3 只补日志未改行为）四项均待主人 2026-11-30 拍板；拍板前对应行为面零改动。
 
 ---
 
